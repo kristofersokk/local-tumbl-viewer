@@ -6,6 +6,11 @@
 
 Free and open source webapp to view downloaded data of [TumblThree](https://github.com/TumblThreeApp/TumblThree) project.
 
+## Development
+
+Install [Vite+](https://viteplus.dev/), then run `vp install` and `vp run dev`.
+Vite+ uses the pnpm version pinned in `package.json`.
+
 ## Deployed
 
 This project is deployed to [tumblviewer.app](https://tumblviewer.app/) with Vercel analytics. Because this has MIT license, if you want you can deploy it yourself on your own page. A small ask, leave the about page intact.
