@@ -30,6 +30,8 @@ const BlogSorting = ({
 				<Tooltip content={<p>Shuffle</p>}>
 					<IconButton
 						icon="shuffle"
+						aria-label="Shuffle"
+						aria-pressed={sortingField === 'shuffle'}
 						className={classNames({
 							'bg-control-bg-strong': sortingField === 'shuffle',
 						})}
@@ -42,6 +44,10 @@ const BlogSorting = ({
 				<Tooltip content={<p>Sort Asc by Created Time</p>}>
 					<IconButton
 						icon="clock-arrow-down"
+						aria-label="Sort oldest first"
+						aria-pressed={
+							sortingField === 'createdBy' && sortingDirection === 'asc'
+						}
 						className={classNames({
 							'bg-control-bg-strong':
 								sortingField === 'createdBy' && sortingDirection === 'asc',
@@ -58,6 +64,10 @@ const BlogSorting = ({
 				<Tooltip content={<p>Sort Desc by Created Time</p>}>
 					<IconButton
 						icon="clock-arrow-up"
+						aria-label="Sort newest first"
+						aria-pressed={
+							sortingField === 'createdBy' && sortingDirection === 'desc'
+						}
 						className={classNames({
 							'bg-control-bg-strong':
 								sortingField === 'createdBy' && sortingDirection === 'desc',

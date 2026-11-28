@@ -1,10 +1,18 @@
 import classNames from 'classnames';
 import IconButton from 'Components/IconButton';
-import { useEffect, useRef, useState } from 'react';
+import {
+	TouchEvent,
+	TransitionEvent,
+	useEffect,
+	useRef,
+	useState,
+} from 'react';
 import { TransformComponent, TransformWrapper } from 'react-zoom-pan-pinch';
 import { getMediaViewTransitionName } from 'Utils/viewTransitionUtils';
 
 type MediaItem = { name: string; type: 'image' | 'video' };
+
+const SWIPE_ANIMATION_MS = 200;
 
 interface ZoomedInMediaProps {
 	media: (MediaItem & { url: string }) | null;
@@ -17,7 +25,10 @@ interface ZoomedInMediaProps {
 		transformed: string;
 		localFileNames?: string[];
 	}>;
-	selectMedia: (media: MediaItem) => void;
+	selectMedia: (
+		media: MediaItem,
+		options?: { skipTransition?: boolean }
+	) => void;
 	previewTransitionMediaName?: string;
 	outgoingTransitionMedia?: MediaItem & { url: string };
 	dismissFromBackground: () => void;
@@ -39,12 +50,36 @@ const ZoomedInMedia = ({
 }: ZoomedInMediaProps) => {
 	const imageRef = useRef<HTMLImageElement>(null);
 	const videoRef = useRef<HTMLVideoElement>(null);
-	const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+	const touchStartRef = useRef<{
+		x: number;
+		y: number;
+		startedOutside: boolean;
+		canDrag: boolean;
+		axis: 'x' | 'y' | null;
+	} | null>(null);
+	const pendingSwipeRef = useRef<{ media: MediaItem; timer: number } | null>(
+		null
+	);
+	const swipeCommittedRef = useRef(false);
 	const [isImageZoomed, setIsImageZoomed] = useState(false);
+	const [dragOffset, setDragOffset] = useState({ x: 0, y: 0 });
+	const [isDragging, setIsDragging] = useState(false);
+	const [swipePreviewDirection, setSwipePreviewDirection] = useState<
+		'previous' | 'next' | null
+	>(null);
 	const [adjacentUrls, setAdjacentUrls] = useState<{
 		previous?: { name: string; url: string };
 		next?: { name: string; url: string };
 	}>({});
+
+	useEffect(
+		() => () => {
+			if (pendingSwipeRef.current) {
+				window.clearTimeout(pendingSwipeRef.current.timer);
+			}
+		},
+		[]
+	);
 
 	useEffect(() => {
 		if (!media) {
@@ -76,6 +111,7 @@ const ZoomedInMedia = ({
 	}, [isImageZoomed, media, nextMedia, previousMedia, selectMedia, zoomOut]);
 
 	useEffect(() => {
+		let cancelled = false;
 		const resolveMedia = async (adjacentMedia: MediaItem | undefined) => {
 			if (!adjacentMedia) {
 				return undefined;
@@ -87,13 +123,23 @@ const ZoomedInMedia = ({
 			return { name: adjacentMedia.name, url: transformed || original };
 		};
 
-		Promise.all([resolveMedia(previousMedia), resolveMedia(nextMedia)])
-			.then(([previous, next]) => {
-				setAdjacentUrls({ previous, next });
-			})
-			.catch((error: unknown) => {
-				console.error('Error transforming adjacent media urls:', error);
-			});
+		for (const [direction, adjacentMedia] of [
+			['previous', previousMedia],
+			['next', nextMedia],
+		] as const) {
+			void resolveMedia(adjacentMedia)
+				.then(resolved => {
+					if (!cancelled) {
+						setAdjacentUrls(current => ({ ...current, [direction]: resolved }));
+					}
+				})
+				.catch((error: unknown) => {
+					console.error('Error transforming adjacent media urls:', error);
+				});
+		}
+		return () => {
+			cancelled = true;
+		};
 	}, [nextMedia, previousMedia, transformMediaUrl]);
 	if (!media) {
 		return null;
@@ -181,51 +227,132 @@ const ZoomedInMedia = ({
 		!isMediaSwitching && previewTransitionMediaName === nextMedia?.name
 			? getMediaViewTransitionName(nextMedia?.name ?? '')
 			: undefined;
-	// returns whether the touch resulted in navigation (a swipe or an edge tap)
-	const navigateFromTouch = (touch: { clientX: number; clientY: number }) => {
-		const touchStart = touchStartRef.current;
+	const cancelTouch = () => {
 		touchStartRef.current = null;
-		if (isImageZoomed || !touchStart) {
-			return false;
+		setIsDragging(false);
+		setDragOffset({ x: 0, y: 0 });
+	};
+	const handleTouchStart = (event: TouchEvent) => {
+		if (swipeCommittedRef.current) {
+			return;
 		}
-
-		// swipes/edge-taps only count when they start within the media's height,
-		// so touches above/below it (e.g. on empty letterboxed space) don't navigate
-		const isWithinMediaHeight =
-			media.type === 'image'
-				? isWithinImageHeight(touchStart.y)
-				: isWithinVideoHeight(touchStart.y);
-		if (!isWithinMediaHeight) {
-			return false;
+		const touch = event.touches[0];
+		if (!touch || event.touches.length !== 1) {
+			cancelTouch();
+			return;
 		}
-
-		const horizontalDistance = touch.clientX - touchStart.x;
-		const verticalDistance = touch.clientY - touchStart.y;
-		const isSwipe =
-			Math.abs(horizontalDistance) >= 56 &&
-			Math.abs(horizontalDistance) >= Math.abs(verticalDistance);
-		if (isSwipe) {
-			if (horizontalDistance < 0 && nextMedia) {
-				selectMedia(nextMedia);
-			} else if (horizontalDistance > 0 && previousMedia) {
-				selectMedia(previousMedia);
+		touchStartRef.current = {
+			x: touch.clientX,
+			y: touch.clientY,
+			startedOutside:
+				media.type === 'image'
+					? isOutsideImage(touch.clientX, touch.clientY)
+					: isOutsideVideo(touch.clientX, touch.clientY),
+			canDrag:
+				media.type === 'image'
+					? isWithinImageHeight(touch.clientY)
+					: isWithinVideoHeight(touch.clientY),
+			axis: null,
+		};
+	};
+	const handleTouchMove = (event: TouchEvent) => {
+		const start = touchStartRef.current;
+		const touch = event.touches[0];
+		if (event.touches.length !== 1) {
+			cancelTouch();
+			return;
+		}
+		if (!touch || !start?.canDrag || isImageZoomed) {
+			return;
+		}
+		const x = touch.clientX - start.x;
+		const y = touch.clientY - start.y;
+		if (!start.axis) {
+			if (Math.max(Math.abs(x), Math.abs(y)) < 8) {
+				return;
 			}
-			return true;
+			start.axis = Math.abs(x) >= Math.abs(y) ? 'x' : 'y';
 		}
-
-		// tapping the edge of the screen also navigates, matching the desktop
-		// hover-preview affordance which isn't reachable on touch devices
-		const edgeZoneWidth = window.innerWidth * 0.2;
-		if (touchStart.x <= edgeZoneWidth && previousMedia) {
-			selectMedia(previousMedia);
-			return true;
+		setIsDragging(true);
+		setDragOffset(start.axis === 'x' ? { x, y: 0 } : { x: 0, y });
+		if (start.axis === 'x' && x !== 0) {
+			setSwipePreviewDirection(x > 0 ? 'previous' : 'next');
 		}
-		if (touchStart.x >= window.innerWidth - edgeZoneWidth && nextMedia) {
-			selectMedia(nextMedia);
-			return true;
+	};
+	const handleTouchEnd = (event: TouchEvent) => {
+		const start = touchStartRef.current;
+		const touch = event.changedTouches[0];
+		if (!start || !touch || event.touches.length > 0) {
+			cancelTouch();
+			return;
 		}
-
-		return false;
+		const x = touch.clientX - start.x;
+		const y = touch.clientY - start.y;
+		const axis = start.axis ?? (Math.abs(x) >= Math.abs(y) ? 'x' : 'y');
+		if (
+			!isImageZoomed &&
+			start.canDrag &&
+			Math.abs(axis === 'x' ? x : y) >= 56
+		) {
+			event.preventDefault();
+			if (axis === 'y') {
+				cancelTouch();
+				zoomOut();
+			} else {
+				const target = x < 0 ? nextMedia : previousMedia;
+				if (target) {
+					touchStartRef.current = null;
+					swipeCommittedRef.current = true;
+					setIsDragging(false);
+					setSwipePreviewDirection(x < 0 ? 'next' : 'previous');
+					setDragOffset({
+						x: x < 0 ? -window.innerWidth : window.innerWidth,
+						y: 0,
+					});
+					// A full-width drag may leave no transition to emit transitionend.
+					pendingSwipeRef.current = {
+						media: target,
+						timer: window.setTimeout(completeSwipe, SWIPE_ANIMATION_MS + 50),
+					};
+				} else {
+					cancelTouch();
+				}
+			}
+		} else {
+			cancelTouch();
+			if (start.startedOutside) {
+				dismissFromBackground();
+			}
+		}
+	};
+	const dragStyle = {
+		transform: `translate3d(${dragOffset.x}px, ${dragOffset.y}px, 0)`,
+		transition: isDragging
+			? 'none'
+			: `transform ${SWIPE_ANIMATION_MS}ms ease-out`,
+	};
+	const swipePreview =
+		swipePreviewDirection === 'previous' && previousUrl
+			? { media: previousMedia, url: previousUrl }
+			: swipePreviewDirection === 'next' && nextUrl
+				? { media: nextMedia, url: nextUrl }
+				: undefined;
+	const completeSwipe = () => {
+		const pending = pendingSwipeRef.current;
+		if (pending) {
+			window.clearTimeout(pending.timer);
+			pendingSwipeRef.current = null;
+			selectMedia(pending.media, { skipTransition: true });
+		}
+	};
+	const finishDragAnimation = (event: TransitionEvent) => {
+		if (!isDragging && event.propertyName === 'transform') {
+			if (pendingSwipeRef.current) {
+				completeSwipe();
+			} else if (!swipeCommittedRef.current) {
+				setSwipePreviewDirection(null);
+			}
+		}
 	};
 	return (
 		<>
@@ -249,6 +376,36 @@ const ZoomedInMedia = ({
 						}
 					)}
 				/>
+				{swipePreview && (
+					<div
+						aria-hidden="true"
+						className="pointer-events-none absolute inset-0 z-0 flex items-center justify-center"
+						style={{
+							transform:
+								swipePreviewDirection === 'previous'
+									? `translate3d(calc(-100vw + ${dragOffset.x}px), 0, 0)`
+									: `translate3d(calc(100vw - ${-dragOffset.x}px), 0, 0)`,
+							transition: dragStyle.transition,
+						}}
+					>
+						{swipePreview.media?.type === 'image' ? (
+							<img
+								src={swipePreview.url}
+								alt=""
+								draggable={false}
+								className="h-full max-h-[calc(100dvh-10rem)] w-full max-w-[100vw] object-contain sm:max-w-[calc(100vw-26rem)]"
+							/>
+						) : (
+							<video
+								src={swipePreview.url}
+								className="h-full max-h-[calc(100dvh-10rem)] w-full max-w-[100vw] object-contain sm:max-w-[calc(100vw-26rem)]"
+								muted
+								playsInline
+								preload="metadata"
+							/>
+						)}
+					</div>
+				)}
 				{media.type === 'image' ? (
 					<TransformWrapper
 						key={media.name}
@@ -266,7 +423,7 @@ const ZoomedInMedia = ({
 						}}
 					>
 						<TransformComponent
-							wrapperClass="!h-full !w-full touch-none"
+							wrapperClass="!relative z-[1] !h-full !w-full touch-none"
 							contentClass="!flex !h-full !w-full items-center justify-center"
 							wrapperProps={{
 								onMouseDown: event => {
@@ -276,31 +433,10 @@ const ZoomedInMedia = ({
 										dismissFromBackground();
 									}
 								},
-								onTouchStart: event => {
-									const touch = event.touches[0];
-									if (touch && event.touches.length === 1) {
-										touchStartRef.current = {
-											x: touch.clientX,
-											y: touch.clientY,
-										};
-									}
-								},
-								onTouchEnd: event => {
-									const touch = event.changedTouches[0];
-									const touchStart = touchStartRef.current;
-									if (!touch || !touchStart) {
-										return;
-									}
-
-									const startedOutsideImage = isOutsideImage(
-										touchStart.x,
-										touchStart.y
-									);
-									const didNavigate = navigateFromTouch(touch);
-									if (startedOutsideImage && !didNavigate) {
-										dismissFromBackground();
-									}
-								},
+								onTouchStart: handleTouchStart,
+								onTouchMove: handleTouchMove,
+								onTouchEnd: handleTouchEnd,
+								onTouchCancel: cancelTouch,
 							}}
 						>
 							<img
@@ -310,16 +446,18 @@ const ZoomedInMedia = ({
 								draggable={false}
 								className="h-full max-h-[calc(100dvh-10rem)] w-full max-w-[100vw] object-contain sm:max-w-[calc(100vw-26rem)]"
 								style={{
+									...dragStyle,
 									viewTransitionName: isMediaSwitching
 										? 'none'
 										: getMediaViewTransitionName(media.name),
 								}}
+								onTransitionEnd={finishDragAnimation}
 							/>
 						</TransformComponent>
 					</TransformWrapper>
 				) : (
 					<div
-						className="flex h-full w-full items-center justify-center"
+						className="relative z-[1] flex h-full w-full touch-none items-center justify-center"
 						onMouseDown={event => {
 							if (isOutsideVideo(event.clientX, event.clientY)) {
 								event.preventDefault();
@@ -327,36 +465,17 @@ const ZoomedInMedia = ({
 								dismissFromBackground();
 							}
 						}}
-						onTouchStart={event => {
-							const touch = event.touches[0];
-							if (touch && event.touches.length === 1) {
-								touchStartRef.current = {
-									x: touch.clientX,
-									y: touch.clientY,
-								};
-							}
-						}}
-						onTouchEnd={event => {
-							const touch = event.changedTouches[0];
-							const touchStart = touchStartRef.current;
-							if (!touch || !touchStart) {
-								return;
-							}
-
-							const startedOutsideVideo = isOutsideVideo(
-								touchStart.x,
-								touchStart.y
-							);
-							const didNavigate = navigateFromTouch(touch);
-							if (startedOutsideVideo && !didNavigate) {
-								dismissFromBackground();
-							}
-						}}
+						onTouchStart={handleTouchStart}
+						onTouchMove={handleTouchMove}
+						onTouchEnd={handleTouchEnd}
+						onTouchCancel={cancelTouch}
 					>
 						<video
 							ref={videoRef}
 							src={media.url}
 							className="h-full max-h-[calc(100dvh-10rem)] w-full max-w-[100vw] object-contain sm:max-w-[calc(100vw-26rem)]"
+							style={dragStyle}
+							onTransitionEnd={finishDragAnimation}
 							controls
 							autoPlay
 						/>
@@ -369,7 +488,7 @@ const ZoomedInMedia = ({
 				)}
 				{!isImageZoomed && (
 					<>
-						<div className="group pointer-events-none absolute inset-y-4 left-0 z-10 hidden w-[clamp(3rem,15vw,12rem)] -translate-x-1/4 items-center justify-start transition-transform duration-200 ease-out hover:translate-x-0 sm:flex">
+						<div className="group pointer-events-none absolute inset-y-4 left-0 z-10 hidden w-[clamp(3rem,15vw,12rem)] -translate-x-1/4 items-center justify-start transition-transform duration-200 ease-out hover:translate-x-0 sm:[@media(hover:hover)]:flex">
 							{previousUrl && (
 								<button
 									type="button"
@@ -400,7 +519,7 @@ const ZoomedInMedia = ({
 								</button>
 							)}
 						</div>
-						<div className="group pointer-events-none absolute inset-y-4 right-0 z-10 hidden w-[clamp(3rem,15vw,12rem)] translate-x-1/4 items-center justify-end transition-transform duration-200 ease-out hover:translate-x-0 sm:flex">
+						<div className="group pointer-events-none absolute inset-y-4 right-0 z-10 hidden w-[clamp(3rem,15vw,12rem)] translate-x-1/4 items-center justify-end transition-transform duration-200 ease-out hover:translate-x-0 sm:[@media(hover:hover)]:flex">
 							{nextUrl && (
 								<button
 									type="button"

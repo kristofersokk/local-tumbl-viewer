@@ -5,7 +5,6 @@ import { useRegisterSW } from 'virtual:pwa-register/react';
 import InitializationContext from 'Contexts/InitializationContext';
 import HeaderPill from './HeaderPill';
 import IconButton from './IconButton';
-import ThemeToggle from './ThemeToggle';
 import Tooltip from './Tooltip';
 import { withViewTransition } from 'Utils/viewTransitionUtils';
 
@@ -36,9 +35,8 @@ const RootDirSelector = () => {
 						About
 					</button>
 				</HeaderPill>
-				<HeaderPill side="right">
-					<ThemeToggle />
-					{appHasUpdate && (
+				{appHasUpdate && (
+					<HeaderPill side="right">
 						<Tooltip content="Update available">
 							<IconButton
 								icon="download"
@@ -46,8 +44,8 @@ const RootDirSelector = () => {
 								onClick={() => updateServiceWorker(true)}
 							/>
 						</Tooltip>
-					)}
-				</HeaderPill>
+					</HeaderPill>
+				)}
 			</div>
 			<div className="flex h-dvh flex-col items-center justify-center gap-4 p-8 pt-16 sm:p-16">
 				<p>Choose TumblThree root directory (TumblrBlogs)</p>

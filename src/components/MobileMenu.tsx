@@ -45,14 +45,19 @@ const MobileMenu = ({ children }: MobileMenuProps) => {
 			</Dialog.Trigger>
 			<Dialog.Portal>
 				<Dialog.Overlay className="MobileMenuOverlay z-popover fixed inset-0 backdrop-blur-xl backdrop-brightness-75" />
-				<Dialog.Content className="MobileMenuContent bg-navbar border-navbar-border z-popover fixed inset-y-0 right-0 flex w-72 max-w-[85vw] flex-col gap-4 border-l p-4 shadow-2xl">
-					<div className="flex items-center justify-between">
+				<Dialog.Content className="MobileMenuContent bg-navbar border-navbar-border z-popover fixed inset-y-0 right-0 flex w-[22rem] max-w-[90vw] flex-col gap-4 border-l px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-2xl">
+					<div className="flex shrink-0 items-center justify-between">
 						<Dialog.Title className="text-lg">Menu</Dialog.Title>
+						<Dialog.Description className="sr-only">
+							Menu actions and controls.
+						</Dialog.Description>
 						<Dialog.Close asChild>
 							<IconButton icon="close" aria-label="Close menu" />
 						</Dialog.Close>
 					</div>
-					<div className="flex flex-col gap-4">{children}</div>
+					<div className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+						{children}
+					</div>
 				</Dialog.Content>
 			</Dialog.Portal>
 		</Dialog.Root>

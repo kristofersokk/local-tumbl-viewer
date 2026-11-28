@@ -5,7 +5,6 @@ import { useMemo } from 'react';
 import { useRegisterSW } from 'virtual:pwa-register/react';
 
 import { QUERY_KEYS } from 'Constants/queryKeys';
-import useTheme from 'Hooks/useTheme';
 import { BlogEntry, Platform } from 'Types/blog';
 import { withViewTransition } from 'Utils/viewTransitionUtils';
 
@@ -15,6 +14,7 @@ import IconButton from './IconButton';
 import MobileMenu, { MobileMenuRow } from './MobileMenu';
 import RootDirResetButton from './RootDirResetButton';
 import ThemeToggle from './ThemeToggle';
+import ThemeSelector from './ThemeSelector';
 import Tooltip from './Tooltip';
 
 interface BlogSelectorProps {
@@ -55,9 +55,6 @@ const BlogSelector = ({ blogs }: BlogSelectorProps) => {
 		updateServiceWorker,
 	} = useRegisterSW();
 
-	const { theme, toggleTheme } = useTheme();
-	const isDark = theme === 'dark';
-
 	return (
 		<div className="h-dvh w-dvw">
 			<div className="z-sticky max-md:bg-navbar max-md:border-navbar-border max-md:shadow-header fixed top-0 right-0 left-0 flex h-16 justify-between max-md:border-b md:right-3">
@@ -88,11 +85,7 @@ const BlogSelector = ({ blogs }: BlogSelectorProps) => {
 						<RootDirResetButton className="bg-action-button-bg [&:hover]:bg-action-button-hover-bg" />
 					</div>
 					<MobileMenu>
-						<MobileMenuRow
-							icon={isDark ? 'light-mode' : 'dark-mode'}
-							label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-							onClick={toggleTheme}
-						/>
+						<ThemeSelector />
 						{appHasUpdate && (
 							<MobileMenuRow
 								icon="download"

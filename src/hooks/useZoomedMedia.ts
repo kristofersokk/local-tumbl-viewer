@@ -43,6 +43,8 @@ const useZoomedMedia = ({
 	const [outgoingTransitionMedia, setOutgoingTransitionMedia] =
 		useState<ZoomedMedia | null>(null);
 	const mediaNavigationVersionRef = useRef(0);
+	const requestedMediaNameRef = useRef(zoomedMediaName);
+	const swipeTargetRef = useRef<string | null>(null);
 
 	const adjacentMedia = useMemo(() => {
 		if (!zoomedInMedia) {
@@ -56,13 +58,34 @@ const useZoomedMedia = ({
 	}, [sortedMedia, zoomedInMedia]);
 
 	const zoomInToMedia = useCallback(
-		(media: { name: string; type: 'image' | 'video' }) => {
+		(
+			media: { name: string; type: 'image' | 'video' },
+			options?: { skipTransition?: boolean }
+		) => {
+			swipeTargetRef.current = options?.skipTransition ? media.name : null;
 			zoomToMedia(media.name);
 		},
 		[zoomToMedia]
 	);
 
 	useEffect(() => {
+		if (zoomedInMedia?.name === zoomedMediaName) {
+			// A state update from this transition must not invalidate its cleanup.
+			if (requestedMediaNameRef.current !== zoomedMediaName) {
+				mediaNavigationVersionRef.current++;
+				requestedMediaNameRef.current = zoomedMediaName;
+				setTransitioningMediaName(null);
+				setPreviewTransitionMediaName(null);
+				setOutgoingTransitionMedia(null);
+			}
+			return;
+		}
+
+		requestedMediaNameRef.current = zoomedMediaName;
+		const skipTransition = swipeTargetRef.current === zoomedMediaName;
+		if (!skipTransition) {
+			swipeTargetRef.current = null;
+		}
 		const navigationVersion = ++mediaNavigationVersionRef.current;
 
 		if (!zoomedMediaName) {
@@ -74,16 +97,17 @@ const useZoomedMedia = ({
 				setZoomedInMedia(null);
 				setTransitioningMediaName(closingMedia.name);
 			});
-			void transition?.finished.finally(() => {
+			const cleanup = () => {
 				if (navigationVersion !== mediaNavigationVersionRef.current) {
 					return;
 				}
 				setTransitioningMediaName(null);
-			});
-			return;
-		}
-
-		if (zoomedInMedia?.name === zoomedMediaName) {
+			};
+			if (transition) {
+				void transition.finished.finally(cleanup);
+			} else {
+				cleanup();
+			}
 			return;
 		}
 
@@ -115,16 +139,31 @@ const useZoomedMedia = ({
 					const transition = withViewTransition(() => {
 						setZoomedInMedia(newMedia);
 					});
-					void transition?.finished.finally(() => {
+					const cleanup = () => {
 						if (navigationVersion !== mediaNavigationVersionRef.current) {
 							return;
 						}
 						setTransitioningMediaName(null);
-					});
+					};
+					if (transition) {
+						void transition.finished.finally(cleanup);
+					} else {
+						cleanup();
+					}
+					return;
+				}
+
+				if (skipTransition) {
+					swipeTargetRef.current = null;
+					setTransitioningMediaName(null);
+					setPreviewTransitionMediaName(null);
+					setOutgoingTransitionMedia(null);
+					setZoomedInMedia(newMedia);
 					return;
 				}
 
 				flushSync(() => {
+					setTransitioningMediaName(null);
 					setOutgoingTransitionMedia(null);
 					setPreviewTransitionMediaName(zoomedMediaName);
 				});
