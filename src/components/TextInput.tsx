@@ -9,7 +9,7 @@ const TextInput = (props: TextInputProps) => {
 			{...props}
 			className={classNames(
 				props.className,
-				'bg-control-bg border-control-bg-strong rounded-lg border px-2 py-1'
+				'bg-input-bg border-control-bg-strong placeholder:text-text/80 rounded-lg border px-2 py-1'
 			)}
 		/>
 	);

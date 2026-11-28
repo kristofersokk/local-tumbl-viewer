@@ -13,6 +13,7 @@ import { getMediaViewTransitionName } from 'Utils/viewTransitionUtils';
 type MediaItem = { name: string; type: 'image' | 'video' };
 
 const SWIPE_ANIMATION_MS = 200;
+const SWIPE_GAP_PX = 16;
 
 interface ZoomedInMediaProps {
 	media: (MediaItem & { url: string }) | null;
@@ -306,10 +307,10 @@ const ZoomedInMedia = ({
 					setIsDragging(false);
 					setSwipePreviewDirection(x < 0 ? 'next' : 'previous');
 					setDragOffset({
-						x: x < 0 ? -window.innerWidth : window.innerWidth,
+						x: (x < 0 ? -1 : 1) * (window.innerWidth + SWIPE_GAP_PX),
 						y: 0,
 					});
-					// A full-width drag may leave no transition to emit transitionend.
+					// A full-distance drag may leave no transition to emit transitionend.
 					pendingSwipeRef.current = {
 						media: target,
 						timer: window.setTimeout(completeSwipe, SWIPE_ANIMATION_MS + 50),
@@ -383,8 +384,8 @@ const ZoomedInMedia = ({
 						style={{
 							transform:
 								swipePreviewDirection === 'previous'
-									? `translate3d(calc(-100vw + ${dragOffset.x}px), 0, 0)`
-									: `translate3d(calc(100vw - ${-dragOffset.x}px), 0, 0)`,
+									? `translate3d(calc(-100vw - ${SWIPE_GAP_PX}px + ${dragOffset.x}px), 0, 0)`
+									: `translate3d(calc(100vw + ${SWIPE_GAP_PX}px - ${-dragOffset.x}px), 0, 0)`,
 							transition: dragStyle.transition,
 						}}
 					>

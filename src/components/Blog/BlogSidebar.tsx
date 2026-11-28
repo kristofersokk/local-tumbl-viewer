@@ -54,13 +54,11 @@ const BlogSidebar = ({
 			>
 				<Tabs.Trigger
 					value="filters"
-					className="hover:bg-control-bg data-[state=active]:bg-control-bg-strong data-[state=active]:text-text-highlight fill-text flex flex-1 items-center justify-center gap-2 rounded-md px-2 py-2 text-sm font-medium transition-colors"
+					className="hover:bg-control-bg data-[state=active]:bg-control-bg-strong data-[state=active]:text-text-highlight fill-text relative flex flex-1 items-center justify-center gap-2 rounded-md px-2 py-2 text-sm font-medium transition-colors"
 				>
-					<span className="relative">
-						<Icon icon="filter" className="size-5" />
-						<Counter count={filter.tagsForFilter.length || undefined} />
-					</span>
+					<Icon icon="filter" className="size-5" />
 					Filters
+					<Counter count={filter.tagsForFilter.length || undefined} />
 				</Tabs.Trigger>
 				<Tabs.Trigger
 					value="settings"

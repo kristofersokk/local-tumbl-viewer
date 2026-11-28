@@ -89,7 +89,7 @@ const BlogFiltering = ({
 											<button
 												aria-label={`Remove ${tag} filter`}
 												// On hover, change background drop-shadow instead of text color
-												className="text-text-tag [&:hover]:bg-control-bg-strong size-4 cursor-pointer rounded-sm p-1 align-middle text-sm leading-0.5 transition-colors"
+												className="text-text-highlight [&:hover]:bg-control-bg-strong size-4 cursor-pointer rounded-sm p-1 align-middle text-sm leading-0.5 transition-colors"
 												onClick={() => removeTagFilter(tag)}
 											>
 												x

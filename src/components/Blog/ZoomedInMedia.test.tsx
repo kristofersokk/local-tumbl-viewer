@@ -88,8 +88,8 @@ describe('zoomed media touch gestures', () => {
 			)!;
 			expect(preview.style.transform).toBe(
 				x < 0
-					? 'translate3d(calc(100vw - 100px), 0, 0)'
-					: 'translate3d(calc(-100vw + 100px), 0, 0)'
+					? 'translate3d(calc(100vw + 16px - 100px), 0, 0)'
+					: 'translate3d(calc(-100vw - 16px + 100px), 0, 0)'
 			);
 			fireEvent.touchMove(wrapper, { touches: [touch(200 + x, 350)] });
 			expect(image.style.transform).toBe(`translate3d(${x}px, 0px, 0)`);
@@ -100,12 +100,12 @@ describe('zoomed media touch gestures', () => {
 			expect(selectMedia).not.toHaveBeenCalled();
 			expect(zoomOut).not.toHaveBeenCalled();
 			expect(image.style.transform).toBe(
-				`translate3d(${x < 0 ? -window.innerWidth : window.innerWidth}px, 0px, 0)`
+				`translate3d(${(x < 0 ? -1 : 1) * (window.innerWidth + 16)}px, 0px, 0)`
 			);
 			expect(preview.style.transform).toBe(
 				x < 0
-					? `translate3d(calc(100vw - ${window.innerWidth}px), 0, 0)`
-					: `translate3d(calc(-100vw + ${window.innerWidth}px), 0, 0)`
+					? `translate3d(calc(100vw + 16px - ${window.innerWidth + 16}px), 0, 0)`
+					: `translate3d(calc(-100vw - 16px + ${window.innerWidth + 16}px), 0, 0)`
 			);
 			fireEvent.transitionEnd(image, { propertyName: 'transform' });
 			expect(selectMedia).toHaveBeenCalledWith(target, {

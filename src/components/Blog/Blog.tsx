@@ -90,7 +90,10 @@ const Blog = ({
 
 	return (
 		<div className="h-dvh">
-			<nav className="AppBar" aria-label="Blog navigation">
+			<nav
+				className="AppBar max-md:top-0 max-md:bottom-auto max-md:h-16 max-md:border-t-0 max-md:border-b max-md:pb-0"
+				aria-label="Blog navigation"
+			>
 				<HeaderPill side="left" className="gap-1">
 					<Tooltip content={<p>Back to blog selection</p>}>
 						<IconButton

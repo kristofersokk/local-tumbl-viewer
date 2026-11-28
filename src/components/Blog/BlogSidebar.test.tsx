@@ -124,9 +124,12 @@ describe('blog sidebar', () => {
 		fireEvent.click(screen.getByRole('button', { name: 'Add tag' }));
 		fireEvent.click(screen.getByRole('button', { name: 'Open menu' }));
 		const drawer = screen.getByRole('dialog', { name: 'Menu' });
+		const filters = within(drawer).getByRole('tab', { name: /Filters/ });
+		expect(within(filters).getByText('1').parentElement).toBe(filters);
 		fireEvent.click(
 			within(drawer).getByRole('button', { name: 'Remove selected filter' })
 		);
+		expect(within(filters).queryByText('1')).toBeNull();
 		expect(
 			within(drawer).queryByRole('button', { name: 'Remove selected filter' })
 		).toBeNull();

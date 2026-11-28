@@ -25,11 +25,11 @@
 	--color-tooltip-text: #222;
 	--color-tooltip-shadow-strong: hsl(206 22% 7% / 35%);
 	--color-tooltip-shadow-soft: hsl(206 22% 7% / 20%);
-	--color-switch-bg: #151515;
-	--color-switch-thumb: #ddd;
-	--color-switch-checked-bg: #ddd;
-	--color-switch-checked-thumb: #151515;
-	--color-switch-border: #ddd;
+	--color-switch-bg: #263a59;
+	--color-switch-thumb: #d0e0f5;
+	--color-switch-checked-bg: #96b8e4;
+	--color-switch-checked-thumb: #152943;
+	--color-switch-border: #d2e4ff;
 	--color-blog-post-card: #16233b;
 	--color-blog-post-card-border: #2a3f69;
 	--color-blog-post-question-bg: theme(colors.gray.800);
@@ -45,8 +45,9 @@
 	--color-progress-bar-fill: #2a3f69;
 
 	--color-control-bg-subtle: theme(colors.gray.900);
-	--color-control-bg: theme(colors.gray.800);
+	--color-control-bg: #1c304e;
 	--color-control-bg-strong: theme(colors.gray.700);
+	--color-input-bg: #0b1424;
 	--color-logo-border: white;
 	--color-page-shadow: rgb(2 6 23 / 45%);
 	--shadow-header: 0 12px 24px -12px var(--color-page-shadow);
@@ -115,6 +116,7 @@
 	--color-control-bg-subtle: #e7ecf3;
 	--color-control-bg: #e2e8f2;
 	--color-control-bg-strong: #d3dced;
+	--color-input-bg: var(--color-control-bg);
 	--color-logo-border: #aab8cf;
 	--color-page-shadow: rgb(51 65 85 / 18%);
 	--shadow-header: 0 6px 12px -8px var(--color-page-shadow);

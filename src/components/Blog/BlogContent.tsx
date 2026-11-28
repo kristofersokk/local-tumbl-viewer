@@ -87,7 +87,7 @@ const BlogContent = ({
 		overscan: 20,
 		lanes,
 		gap: postsGap,
-		paddingStart: viewportWidthInPixels < 768 ? 0 : 64,
+		paddingStart: 64,
 	});
 
 	const mediaVirtualizer = useVirtualizer({
@@ -97,7 +97,7 @@ const BlogContent = ({
 		overscan: 5,
 		lanes,
 		gap: mediaGap,
-		paddingStart: viewportWidthInPixels < 768 ? 0 : 64,
+		paddingStart: 64,
 	});
 
 	const elementsRef = useRef<Map<string, Element | null>>(new Map());
@@ -165,14 +165,14 @@ const BlogContent = ({
 
 	if (error) {
 		return (
-			<Center className="min-h-dvh flex-col gap-6 px-6 pb-20 text-center">
+			<Center className="min-h-dvh flex-col gap-6 px-6 py-20 text-center">
 				<p>{error}</p>
 			</Center>
 		);
 	}
 
 	const loadErrors = erroredFileNames.length > 0 && (
-		<div className="bg-counter text-counter-text z-sticky fixed top-2 left-1/2 -translate-x-1/2 rounded-full px-4 py-1 text-center text-xs shadow-lg md:top-16">
+		<div className="bg-counter text-counter-text z-sticky fixed top-16 left-1/2 -translate-x-1/2 rounded-full px-4 py-1 text-center text-xs shadow-lg">
 			Failed to load: {erroredFileNames.join(', ')}
 		</div>
 	);
@@ -182,7 +182,7 @@ const BlogContent = ({
 		(params.layoutMode !== 'media' && sortedFilteredPosts.length === 0)
 	) {
 		return (
-			<Center className="min-h-dvh flex-col gap-3 px-6 pb-20 text-center">
+			<Center className="min-h-dvh flex-col gap-3 px-6 py-20 text-center">
 				{loadErrors}
 				<h2 className="text-text-highlight text-xl font-semibold">
 					{params.layoutMode === 'media'
@@ -202,7 +202,7 @@ const BlogContent = ({
 			{loadErrors}
 			<div
 				ref={parentRef}
-				className="h-full max-w-full overflow-auto px-0 pt-4 pb-[calc(6rem+env(safe-area-inset-bottom))] md:px-8 md:py-8 lg:px-12"
+				className="h-full max-w-full overflow-auto px-0 pt-4 pb-[max(2rem,env(safe-area-inset-bottom))] md:px-8 md:py-8 lg:px-12"
 				style={{
 					width:
 						params.layoutMode === 'list' &&
