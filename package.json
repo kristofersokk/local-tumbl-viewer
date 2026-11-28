@@ -10,6 +10,7 @@
         "test-watch": "vp test",
         "test-coverage": "vp test run --coverage",
         "lint": "vp lint .",
+        "format": "vp fmt .",
         "typecheck": "tsc -p ./tsconfig.app.json",
         "preview": "vp preview",
         "generate-pwa-assets": "pwa-assets-generator --preset minimal-2023 public/logo.svg",

@@ -1,15 +1,20 @@
 import { createFileRoute } from '@tanstack/react-router';
 import BlogSelector from 'Components/BlogSelector';
 import RootDirResetButton from 'Components/RootDirResetButton';
+import LibrarySettings from 'Components/LibrarySettings';
 import Center from 'Components/utils/Center';
 import useBlogs from 'Hooks/api/useBlogs';
 import useRootFolders from 'Hooks/api/useRootFolders';
 
 export const Route = createFileRoute('/_initializer/')({
 	component: Index,
+	validateSearch: (search: Record<string, unknown>): { view?: 'settings' } => ({
+		view: search.view === 'settings' ? ('settings' as const) : undefined,
+	}),
 });
 
 function Index() {
+	const { view } = Route.useSearch();
 	const { data: folders, isFetching: isFetchingRootFolders } = useRootFolders();
 	const indexFolder = folders?.find(folder => folder.name === 'Index');
 	const {
@@ -19,6 +24,10 @@ function Index() {
 	} = useBlogs(indexFolder);
 
 	const isFetching = isFetchingRootFolders || isFetchingBlogs;
+
+	if (view === 'settings') {
+		return <LibrarySettings />;
+	}
 
 	if (isFetching) {
 		return null;
@@ -34,7 +43,10 @@ function Index() {
 
 	if (error) {
 		return (
-			<Center className="flex h-full flex-col gap-3">
+			<Center className="min-h-dvh flex-col gap-4 px-6 text-center">
+				<h1 className="text-text-highlight text-2xl font-semibold">
+					Could not find your blogs
+				</h1>
 				<p>{error}</p>
 				<RootDirResetButton />
 			</Center>

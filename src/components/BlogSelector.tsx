@@ -11,10 +11,9 @@ import { withViewTransition } from 'Utils/viewTransitionUtils';
 import PlatformLogo from './Blog/PlatformLogo';
 import HeaderPill from './HeaderPill';
 import IconButton from './IconButton';
-import MobileMenu, { MobileMenuRow } from './MobileMenu';
+import MobileLibraryNavigation from './MobileLibraryNavigation';
 import RootDirResetButton from './RootDirResetButton';
 import ThemeToggle from './ThemeToggle';
-import ThemeSelector from './ThemeSelector';
 import Tooltip from './Tooltip';
 
 interface BlogSelectorProps {
@@ -56,9 +55,9 @@ const BlogSelector = ({ blogs }: BlogSelectorProps) => {
 	} = useRegisterSW();
 
 	return (
-		<div className="h-dvh w-dvw">
-			<div className="z-sticky max-md:bg-navbar max-md:border-navbar-border max-md:shadow-header fixed top-0 right-0 left-0 flex h-16 justify-between max-md:border-b md:right-3">
-				<HeaderPill side="left" className="gap-3">
+		<div className="h-dvh w-full">
+			<nav className="AppBar" aria-label="Main navigation">
+				<HeaderPill side="left" className="hidden gap-3 md:flex">
 					<h3 className="text-text-highlight text-xl">TumblViewer</h3>
 					<button
 						className="bg-action-button-bg [&:hover]:bg-action-button-hover-bg cursor-pointer rounded-2xl px-4 py-2 transition-colors"
@@ -67,13 +66,15 @@ const BlogSelector = ({ blogs }: BlogSelectorProps) => {
 						About
 					</button>
 				</HeaderPill>
-				<HeaderPill side="right">
-					<div className="hidden items-center md:flex md:gap-2">
+				<MobileLibraryNavigation active="blogs" />
+				<HeaderPill side="right" className="hidden md:flex">
+					<div className="flex items-center md:gap-2">
 						<ThemeToggle />
 						{appHasUpdate && (
 							<Tooltip content="Update available">
 								<IconButton
 									icon="download"
+									aria-label="Update available"
 									className="fill-download-icon-fill [&:hover]:bg-download-icon-hover"
 									onClick={() => updateServiceWorker(true)}
 								/>
@@ -84,63 +85,60 @@ const BlogSelector = ({ blogs }: BlogSelectorProps) => {
 						</Tooltip>
 						<RootDirResetButton className="bg-action-button-bg [&:hover]:bg-action-button-hover-bg" />
 					</div>
-					<MobileMenu>
-						<ThemeSelector />
-						{appHasUpdate && (
-							<MobileMenuRow
-								icon="download"
-								label="Update available"
-								className="fill-download-icon-fill [&:hover]:bg-download-icon-hover"
-								onClick={() => updateServiceWorker(true)}
-							/>
-						)}
-						<MobileMenuRow
+				</HeaderPill>
+			</nav>
+			<main className="h-dvh overflow-y-auto px-4 pt-8 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pt-24 md:pb-8">
+				<div className="mx-auto w-full max-w-xl">
+					<div className="flex items-center justify-between gap-4">
+						<h1 className="text-text-highlight text-2xl font-semibold">
+							Your blogs
+						</h1>
+						<IconButton
 							icon="refresh"
-							label="Refresh"
+							aria-label="Refresh blogs"
+							className="md:hidden"
 							onClick={refreshBlogs}
 						/>
-						<RootDirResetButton className="bg-control-bg [&:hover]:bg-control-bg-strong w-full" />
-					</MobileMenu>
-				</HeaderPill>
-			</div>
-			<div className="h-dvh overflow-y-auto pt-16">
-				<div className="flex flex-col items-center gap-4 px-2 py-8">
-					<div className="flex flex-col gap-0.5">
-						<p className="mb-2 ml-2">Select a blog</p>
+					</div>
+					<p className="mt-1 mb-5 text-sm">
+						Select a blog to browse its archive.
+					</p>
+					<div className="flex flex-col gap-2">
 						{sortedBlogs.map(blog => {
 							const isSupported = (
 								['tumblr', 'bluesky', 'twitter'] satisfies Platform[]
 							).includes(blog.metadata.platform);
 							return (
-								<div
+								<button
+									type="button"
 									className={classNames(
-										'flex items-center gap-4 rounded-md px-2 py-1.5 transition-colors [&:hover]:bg-control-bg-subtle',
+										'border-navbar-border bg-navbar flex min-h-18 w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left transition-colors enabled:cursor-pointer enabled:hover:bg-action-button-hover-bg',
 										{
-											'cursor-pointer': isSupported,
 											'cursor-not-allowed opacity-50': !isSupported,
 										}
 									)}
-									onClick={
-										isSupported
-											? () => selectBlog(blog.metadata.Name)
-											: undefined
-									}
+									disabled={!isSupported}
+									onClick={() => selectBlog(blog.metadata.Name)}
 									key={blog.metadata.Name}
 								>
 									<PlatformLogo platform={blog.metadata.platform} />
-									<div className="flex flex-col items-start justify-between text-sm">
-										<p className="text-text-highlight">{blog.metadata.Name}</p>
-										<p>{blog.metadata.Title}</p>
+									<div className="min-w-0 flex-1 text-sm">
+										<p className="text-text-highlight truncate font-medium">
+											{blog.metadata.Name}
+										</p>
+										<p className="truncate">{blog.metadata.Title}</p>
 									</div>
 									{!isSupported && (
-										<p className="text-danger text-xs">Not supported</p>
+										<p className="text-danger shrink-0 text-xs">
+											Not supported
+										</p>
 									)}
-								</div>
+								</button>
 							);
 						})}
 					</div>
 				</div>
-			</div>
+			</main>
 		</div>
 	);
 };

@@ -10,6 +10,12 @@
 @import './components/icon-button.css' layer(components);
 @import './components/mobile-menu.css' layer(components);
 
+@layer components {
+	.AppBar {
+		@apply bg-navbar border-navbar-border z-sticky shadow-header fixed right-0 bottom-0 left-0 flex h-[calc(4rem+env(safe-area-inset-bottom))] items-start justify-between border-t pb-[env(safe-area-inset-bottom)] md:top-0 md:right-3 md:bottom-auto md:h-16 md:border-0 md:bg-transparent md:pb-0 md:shadow-none;
+	}
+}
+
 @layer base {
 	* {
 		@apply text-text font-Inter box-border;

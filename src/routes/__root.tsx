@@ -27,10 +27,14 @@ export const Route = createRootRoute({
 					</ServiceWorkerGuard>
 				</Toast.Provider>
 				{import.meta.env.DEV ? (
-					<ReactQueryDevtools initialIsOpen={false} />
+					<div className="hidden md:block">
+						<ReactQueryDevtools initialIsOpen={false} />
+					</div>
 				) : null}
 			</QueryClientProvider>
-			<TanStackRouterDevtools />
+			<div className="hidden md:block">
+				<TanStackRouterDevtools />
+			</div>
 		</>
 	),
 });

@@ -3,6 +3,7 @@ import ArrowLeft from '../assets/icons/arrow-left.svg?react';
 import Download from '../assets/icons/download.svg?react';
 import Filter from '../assets/icons/filter.svg?react';
 import Home from '../assets/icons/home.svg?react';
+import Info from '../assets/icons/info.svg?react';
 import Link from '../assets/icons/link.svg?react';
 import Masonry from '../assets/icons/masonry.svg?react';
 import PageInfo from '../assets/icons/page-info.svg?react';
@@ -30,6 +31,7 @@ const mapIconToComponent = {
 	download: Download,
 	filter: Filter,
 	home: Home,
+	info: Info,
 	link: Link,
 	masonry: Masonry,
 	'page-info': PageInfo,

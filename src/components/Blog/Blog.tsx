@@ -90,12 +90,16 @@ const Blog = ({
 
 	return (
 		<div className="h-dvh">
-			<div className="z-sticky max-md:bg-navbar max-md:border-navbar-border max-md:shadow-header fixed top-0 right-0 left-0 flex h-16 justify-between max-md:border-b md:right-3">
+			<nav className="AppBar" aria-label="Blog navigation">
 				<HeaderPill side="left" className="gap-1">
 					<Tooltip content={<p>Back to blog selection</p>}>
-						<IconButton icon="home" onClick={() => goHome()} />
+						<IconButton
+							icon="home"
+							aria-label="Back to blog selection"
+							onClick={() => goHome()}
+						/>
 					</Tooltip>
-					<div className="flex items-center gap-2 sm:gap-3">
+					<div className="flex min-w-0 items-center gap-2 sm:gap-3">
 						<PlatformLogo platform={blog.metadata.platform} />
 						<a
 							className="flex min-w-0 flex-col items-start justify-between text-sm *:max-w-full [&:hover]:underline"
@@ -149,7 +153,7 @@ const Blog = ({
 						updateApp={() => void updateServiceWorker(true)}
 					/>
 				</HeaderPill>
-			</div>
+			</nav>
 			<BlogContent
 				blog={blog}
 				sortedFilteredPosts={sortedFilteredPosts}

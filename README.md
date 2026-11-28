@@ -18,6 +18,8 @@ The app supports installing as a standalone app. In desktop, install option is n
 
 On mobile, choose Device, Dark, or Light in the theme control. Device follows the operating system's appearance; the desktop toggle switches directly between dark and light.
 
+On mobile, library and blog controls are in the bottom bar. About is available near the top of the library and setup screens. Open the menu to change the theme or adjust blog filters and settings.
+
 ## Issues and feature requests
 
 Feel free to create issues if you find bugs or if you want to request a feature. Or make a fork and make PR yourself.

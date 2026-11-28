@@ -4,27 +4,42 @@ import { withViewTransition } from 'Utils/viewTransitionUtils';
 
 export const Route = createFileRoute('/about')({
 	component: About,
+	validateSearch: (search: Record<string, unknown>): { from?: 'settings' } => ({
+		from: search.from === 'settings' ? ('settings' as const) : undefined,
+	}),
 });
 
 function About() {
 	const navigate = useNavigate({ from: '/about' });
+	const { from } = Route.useSearch();
 
 	const goHome = () => {
 		withViewTransition(() => {
-			void navigate({ to: '/' });
+			void navigate({ to: '/', search: { view: from } });
 		});
 	};
 
 	return (
-		<div className="flex h-dvh w-dvw flex-col items-center justify-center">
-			<div className="flex max-w-10/12 flex-col items-center justify-center">
+		<div className="min-h-dvh w-full">
+			<nav
+				className="z-sticky fixed top-0 left-0"
+				aria-label="About navigation"
+			>
 				<IconButton
-					icon="home"
-					className="fixed top-0 left-0 m-4"
+					icon="arrow-left"
+					aria-label="Back"
+					className="m-4"
 					onClick={() => goHome()}
 				/>
-				<h1 className="mb-8 text-4xl font-bold">Tumbl Viewer</h1>
-				<div className="flex flex-col items-start">
+			</nav>
+			<main className="mx-auto flex min-h-dvh w-full max-w-xl flex-col justify-center px-6 pt-20 pb-8 md:py-20">
+				<p className="text-text-tag text-sm font-medium tracking-wide uppercase">
+					About
+				</p>
+				<h1 className="text-text-highlight mt-2 mb-6 text-4xl font-bold">
+					Tumbl Viewer
+				</h1>
+				<div className="border-navbar-border bg-navbar shadow-header flex flex-col gap-5 rounded-3xl border p-6 leading-relaxed sm:p-8">
 					<div>
 						<span>A local viewer for Tumblr blogs downloaded by </span>
 						<a
@@ -46,15 +61,17 @@ function About() {
 						>
 							GitHub repository
 						</a>
-						<div className="w-min min-w-full">
-							<p>
-								If you have issues or feature requests, please open an issue on
-								the GitHub repository.
-							</p>
-						</div>
-						<div className="mt-4 flex items-center gap-4">
+						<p className="mt-2">
+							If you have issues or feature requests, please open an issue on
+							the GitHub repository.
+						</p>
+						<div className="mt-5 flex flex-wrap items-center gap-4">
 							<p>Please donate to support development</p>
-							<a href="https://ko-fi.com/R6R2168JSZ" target="_blank">
+							<a
+								href="https://ko-fi.com/R6R2168JSZ"
+								target="_blank"
+								rel="noopener noreferrer"
+							>
 								<img
 									height="36"
 									className="h-9 border-0"
@@ -65,7 +82,7 @@ function About() {
 						</div>
 					</div>
 					<a
-						className="mt-4 cursor-pointer text-xl underline"
+						className="cursor-pointer text-xl underline"
 						href="https://kristofersokk.dev"
 						target="_blank"
 						rel="noopener noreferrer"
@@ -73,7 +90,7 @@ function About() {
 						My website
 					</a>
 				</div>
-			</div>
+			</main>
 		</div>
 	);
 }

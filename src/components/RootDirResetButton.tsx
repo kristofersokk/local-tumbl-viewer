@@ -7,9 +7,17 @@ import { withViewTransition } from 'Utils/viewTransitionUtils';
 
 interface RootDirResetButtonProps {
 	className?: string;
+	onReset?: () => void;
+	label?: string;
+	unstyled?: boolean;
 }
 
-const RootDirResetButton = ({ className }: RootDirResetButtonProps) => {
+const RootDirResetButton = ({
+	className,
+	onReset,
+	label = 'Reset',
+	unstyled = false,
+}: RootDirResetButtonProps) => {
 	const queryClient = useQueryClient();
 	const { clearRootDirectoryHandle } = useContext(InitializationContext);
 
@@ -18,18 +26,20 @@ const RootDirResetButton = ({ className }: RootDirResetButtonProps) => {
 		withViewTransition(() => {
 			clearRootDirectoryHandle?.();
 			queryClient.clear();
+			onReset?.();
 		});
 	};
 
 	return (
 		<button
 			className={classNames(
-				'bg-action-button-bg [&:hover]:bg-action-button-hover-bg cursor-pointer rounded-2xl px-4 py-2 transition-colors',
+				!unstyled &&
+					'bg-action-button-bg [&:hover]:bg-action-button-hover-bg cursor-pointer rounded-2xl px-4 py-2 transition-colors',
 				className
 			)}
 			onClick={reset}
 		>
-			Reset
+			{label}
 		</button>
 	);
 };

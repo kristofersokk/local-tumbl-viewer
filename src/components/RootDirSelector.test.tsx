@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vite-plus/test';
 
+import InitializationContext from 'Contexts/InitializationContext';
 import RootDirSelector from './RootDirSelector';
 
 const serviceWorker = vi.hoisted(() => ({
@@ -26,9 +27,25 @@ describe('directory initialization screen', () => {
 
 		serviceWorker.needRefresh = true;
 		rerender(<RootDirSelector />);
-		const buttons = screen.getAllByRole('button');
-		expect(buttons).toHaveLength(3);
-		fireEvent.click(buttons[1]);
+		expect(screen.getAllByRole('button')).toHaveLength(3);
+		fireEvent.click(screen.getByRole('button', { name: 'Update available' }));
 		expect(serviceWorker.update).toHaveBeenCalledWith(true);
+	});
+
+	it('starts directory selection without requiring view transition support', () => {
+		const initialize = vi.fn();
+		render(
+			<InitializationContext.Provider
+				value={{
+					initialized: false,
+					rootDirState: { state: 'noRootDir' },
+					initializeRootDirHandle: initialize,
+				}}
+			>
+				<RootDirSelector />
+			</InitializationContext.Provider>
+		);
+		fireEvent.click(screen.getByRole('button', { name: 'Initialize' }));
+		expect(initialize).toHaveBeenCalledWith({ allowPrompt: true });
 	});
 });
